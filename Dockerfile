@@ -1,16 +1,35 @@
-FROM go:1.24
+ARG GO_VERSION=1.24
+ARG MAIN_GO_FILE=cmd/main.go
+
+ARG OS=alpine
+ARG USER_GROUP=golang
+ARG USER_NAME=appuser
+
+FROM golang:${GO_VERSION}-${OS} AS builder
 
 WORKDIR /app
 
-# Copy necessary files
-COPY go.mod ./
-
-# Download dependencies
+# Install dependencies
+COPY go.mod go.sum ./
 RUN go mod download
 
-# Copy the rest of the files
+# Build the project
 COPY . .
+RUN GOOS=linux CGO_ENABLED=0 GOARCH=amd64 \
+    go build -o main -ldflags="-s -w" ${MAIN_GO_FILE}
 
-EXPOSE 3333
+FROM ${OS}:latest AS runtime
 
-CMD ["go", "run", "cmd/main.go"]
+# Create a non-root user to run the application
+RUN addgroup --gid 1001 --system ${USER_GROUP} && \
+    adduser --system --uid 1001 --ingroup ${USER_GROUP} ${USER_NAME}
+
+WORKDIR /app
+
+COPY --from=builder --chown=${USER_NAME}:${USER_GROUP} /app/main .
+COPY --chown=${USER_NAME}:${USER_GROUP} \
+    files/config/${APP_ENVIRONMENT}.yaml ./files/config.yaml
+
+USER ${USER_NAME}
+
+CMD ["./main"]
