@@ -10,7 +10,7 @@ FROM golang:${GO_VERSION}-${OS} AS builder
 WORKDIR /app
 
 # Install dependencies
-COPY go.mod go.sum ./
+COPY go.mod ./
 RUN go mod download
 
 # Build the project
