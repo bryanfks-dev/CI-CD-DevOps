@@ -1,4 +1,4 @@
-ARG GO_VERSION=1.24
+ARG GO_VERSION=1.22.2
 ARG MAIN_GO_FILE=cmd/main.go
 
 ARG OS=alpine
